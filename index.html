@@ -79,7 +79,7 @@ dialog{border:0;border-radius:12px;background:var(--panel);color:var(--ink);padd
 <button class="main" id="lgo" style="width:100%;margin-top:10px">Masuk</button></form>
 <p id="lm" role="status" style="font-size:15px;margin-top:10px"></p>
 <div id="buy" style="border-top:1px solid var(--line);margin-top:14px;padding-top:14px"><p style="font-weight:600">Belum punya? Rp59.000, sekali bayar</p><p class="soft" style="margin:4px 0 10px">Videonya bersih tanpa tulisan Kilas Slide. Tanpa langganan, update ikut terus, bisa di 3 perangkat.</p><a id="buyl" href="https://lynk.id/kilasfoto-app/2090lrv053v0" target="_blank" rel="noopener" style="display:block;text-align:center;border:1px solid var(--ink);border-radius:8px;padding:11px;color:var(--ink);text-decoration:none;font-weight:600">Beli di Lynk</a></div>
-<div class="row" style="margin-top:12px"><button id="lout" hidden>Keluar dari perangkat ini</button><button id="lc">Lihat-lihat dulu</button></div></dialog>
+<p class="soft" style="font-size:13px;margin-top:12px">Kami mencatat email, jenis HP, dan jumlah video yang dibuat. Fotomu tidak pernah dikirim.</p><div class="row" style="margin-top:12px"><button id="lout" hidden>Keluar dari perangkat ini</button><button id="lc">Lihat-lihat dulu</button></div></dialog>
 <script src="mp4-muxer.js"></script>
 <script>
 {
@@ -107,12 +107,15 @@ const used=()=>{tOff=true;try{localStorage.setItem(TK,'1')}catch{}};
 const tri=()=>!!TC&&!tOff&&!isOn(),sisa=()=>{const m=Math.max(1,Math.ceil((lic.until-Date.now())/6e4));return m>=60?Math.round(m/60)+' jam':m+' menit'};
 const setOk=(em,q)=>setLic({email:em,at:Date.now(),...(q.left?{until:Date.now()+q.left}:{})});
 async function ask(action,email){const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);try{const q=await fetch(LURL,{method:'POST',body:JSON.stringify({app:'slide',action,email,...(action==='trial'?{code:TC}:{}),device:devId(),name:devName(),version:VER}),signal:c.signal});return await q.json()}finally{clearTimeout(t)}}
+const catat=(ev,x={})=>{try{fetch(LURL,{method:'POST',keepalive:true,body:JSON.stringify({app:'slide',action:'log',ev,email:lic?lic.email:'',device:devId(),name:devName(),...x})}).catch(()=>{})}catch{}};
 function licUi(){const on=isOn(),tr=on&&!!lic.until;$('acc').textContent=tr?'Trial':on?'Akun':tri()?'Coba gratis':'Masuk';$('lf0').hidden=on;$('buy').hidden=on&&!tr;$('lp').textContent=tri()?'Tulis email kamu, semua fitur langsung kebuka. Video trial ada tulisan kecil Kilas Slide. Sudah beli? Pakai email pembelianmu.':'Tulis email yang kamu pakai saat beli.';$('em').setAttribute('aria-label',tri()?'Email kamu':'Email pembelian');$('lgo').textContent=tri()?'Mulai':'Masuk';$('lout').hidden=!isOn();$('lc').textContent=isOn()?'Tutup':'Lihat-lihat dulu';$('lh').textContent=tr?'Trial aktif':on?'Akses aktif':tri()?'Coba Kilas Slide gratis 24 jam':'Masuk ke Kilas Slide'}
 function openLic(m=''){licUi();$('lm').textContent=m||(isOn()?'Masuk sebagai '+lic.email+(lic.until?'. Sisa trial '+sisa()+'.':'. Update otomatis ikut.'):'');if(!$('lic').open)$('lic').showModal()}
 const need=()=>{if(isOn())return false;const h=lic&&lic.until;if(h)used();openLic(h?'Trial 24 jam kamu sudah habis. Lanjut pakai dengan beli sekali Rp59.000, pakai email yang sama.':tri()?'':'Foto dan video sendiri bisa dibuat setelah masuk.');return true};
 $('acc').onclick=()=>openLic();$('lc').onclick=()=>$('lic').close();$('lout').onclick=()=>{setLic(null);openLic('Sudah keluar dari perangkat ini.')};
 $('lf0').onsubmit=async e=>{e.preventDefault();const em=$('em').value.trim().toLowerCase();if(!em)return;$('lgo').disabled=true;$('lm').textContent='Memeriksa…';
  try{const q=await ask(tri()?'trial':'activate',em);if(q.ok){if(q.left)used();setOk(em,q);openLic(q.left?'Trial aktif, sisa '+sisa()+'. Tulisan kecil di video hilang setelah beli.':'Berhasil masuk. Selamat berkarya!')}else{if(/^trial/.test(q.code||''))used();openLic(q.message||'Belum bisa masuk. Coba lagi sebentar.')}}catch{$('lm').textContent='Tidak bisa terhubung. Cek internet lalu coba lagi.'}$('lgo').disabled=false};
+$('buyl').addEventListener('click',()=>catat('klikbeli'));
+try{const h=new Date().toDateString();if(localStorage.getItem('kilas-slide-buka')!==h){localStorage.setItem('kilas-slide-buka',h);catat('buka')}}catch{}
 (async()=>{licUi();if(!lic){if(tri()&&/[?&]coba/.test(location.search))openLic();return}try{const q=await ask('check',lic.email);if(q.ok){setOk(lic.email,q);licUi()}else if(['revoked','notfound','device_removed','trial_end'].includes(q.code)){if(q.code==='trial_end')used();setLic(null);licUi();openLic(q.message)}}catch{if(!isOn())openLic(lic.until?'Trial 24 jam kamu sudah habis.':'Sudah 30 hari tanpa internet. Sambungkan sebentar untuk memeriksa akses.')}})();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
@@ -262,8 +265,8 @@ $('go').onclick=async()=>{
    if(i%6===0){$('pg').value=i/N;$('st').textContent=`Membuat video ${Math.round(i/N*100)}%. Biarkan halaman ini terbuka.`;await new Promise(r=>setTimeout(r))}}
   if(cancel)$('st').textContent='Dibatalkan.';
   else{await enc.flush();if(err)throw err;mux.finalize();res=new Blob([target.buffer],{type:'video/mp4'});const sec=(performance.now()-t0)/1000;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(res);$('vid').src=url;
-   $('info').textContent=`${P.length} foto, video ${num(dur())} detik, ${num(res.size/1e6)} MB. Selesai dibuat dalam ${num(sec)} detik.`;$('st').textContent=`Selesai dalam ${num(sec)} detik.`;$('sm').textContent='';$('dl').showModal();$('vid').play().catch(()=>{})}
- }catch(e){$('st').textContent='Gagal membuat video: '+(e?.message||e)+'. Coba kurangi jumlah foto.'}
+   $('info').textContent=`${P.length} foto, video ${num(dur())} detik, ${num(res.size/1e6)} MB. Selesai dibuat dalam ${num(sec)} detik.`;$('st').textContent=`Selesai dalam ${num(sec)} detik.`;$('sm').textContent='';$('dl').showModal();$('vid').play().catch(()=>{});catat('video',{style:s.style})}
+ }catch(e){catat('gagal',{err:String(e?.message||e)});$('st').textContent='Gagal membuat video: '+(e?.message||e)+'. Coba kurangi jumlah foto.'}
  finally{try{if(enc&&enc.state!=='closed')enc.close()}catch{}lock?.release?.();busy=false;$('stop').hidden=true;$('go').hidden=false;$('pg').hidden=true;ui()}};
 $('cls').onclick=()=>$('dl').close();$('dl').onclose=()=>$('vid').pause();
 const dls=null;
