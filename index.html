@@ -113,7 +113,7 @@ $('lf0').onsubmit=async e=>{e.preventDefault();const em=$('em').value.trim().toL
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 // ---- menaruh foto ke kotak
-function cover(c,im,x,y,w,h,z=1){const k=Math.max(w/im.width,h/im.height)*z,sw=w/k,sh=h/k;c.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,x,y,w,h)}
+function cover(c,im,x,y,w,h,z=1){const k=Math.max(w/im.width,h/im.height)*z,sw=w/k,sh=h/k;c.drawImage(im,(im.width-sw)/2,(im.height-sh)*.3,sw,sh,x,y,w,h)}
 function place(c,im,x,y,w,h,z=1){
   if(im.width>im.height*1.05&&h>w*1.05&&s.land!=='crop'){
     if(s.land==='rot'){c.save();c.translate(x+w/2,y+h/2);c.rotate(Math.PI/2);cover(c,im,-h/2,-w/2,h,w,z);c.restore();return}
@@ -264,7 +264,7 @@ const dls=null;
 $('save').onclick=async()=>{const filename='kilas-slide.mp4';try{if(dls)await dls.save({filename,data:res});else{const a=document.createElement('a');a.href=url;a.download=filename;a.click()}$('sm').textContent='Tersimpan. Cek folder Download atau Galeri.'}catch{$('sm').textContent='Belum tersimpan. Coba tekan Simpan lagi, atau buka halaman ini di Chrome.'}};
 
 // ---- foto contoh dari Pexels (lisensi gratis, lihat foto/SUMBER.txt)
-(async()=>{const L=await Promise.all([...Array(13).keys()].map(async i=>{const im=new Image();im.src=`foto/${String(i+1).padStart(2,'0')}.jpg`;try{await im.decode()}catch{return null}const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);return item(c)}));
+(async()=>{const L=await Promise.all([...Array(14).keys()].map(async i=>{const im=new Image();im.src=`foto/c${String(i+1).padStart(2,'0')}.jpg`;try{await im.decode()}catch{return null}const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);return item(c)}));
  if(demo&&!P.length){P=L.filter(Boolean);T=0;ui()}})();
 size();ui();requestAnimationFrame(tick);
 }
